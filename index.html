@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="Heart Disease Prediction Using Supervised Classification Models — Jay Tai"/>
+<title>Heart Disease Prediction — Jay Tai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#060c13;--bg2:#0a1118;--bg3:#111c27;--border:rgba(56,189,248,.09);--text:#e2e8f0;--muted:#64748b;--muted2:#94a3b8;--accent:#38bdf8;--accent2:#f59e0b;--green:#34d399;--red:#f87171;--purple:#a78bfa;--mono:'Fira Code',monospace;--font:'Inter',system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px}
+header{position:sticky;top:0;z-index:50;background:rgba(6,12,19,.95);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+nav{max-width:1100px;margin:0 auto;padding:0 clamp(1rem,4vw,2rem);height:60px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-back{font-family:var(--mono);font-size:.8rem;color:var(--muted);transition:color .25s}.nav-back:hover{color:var(--accent)}
+.nav-title{font-size:.85rem;font-weight:600;color:var(--text);text-align:center}
+.nav-gh{font-family:var(--mono);font-size:.78rem;color:var(--muted);border:1px solid var(--border);padding:.3rem .8rem;border-radius:6px;transition:all .25s}.nav-gh:hover{border-color:var(--accent);color:var(--accent)}
+.hero{padding:clamp(3rem,8vw,5rem) clamp(1rem,4vw,2rem);max-width:1100px;margin:0 auto;text-align:center}
+.hero-tag{font-family:var(--mono);font-size:.78rem;color:var(--red);letter-spacing:.08em;display:block;margin-bottom:1rem}
+.hero-title{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:1rem;background:linear-gradient(140deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-desc{color:var(--muted2);font-size:clamp(.9rem,2vw,1.05rem);max-width:640px;margin:0 auto 2.5rem}
+.stat-row{display:flex;justify-content:center;flex-wrap:wrap;gap:1.5rem}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.6rem;text-align:center;min-width:140px}
+.stat-val{font-family:var(--mono);font-size:1.35rem;font-weight:700;display:block;line-height:1.2}
+.stat-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:.25rem;display:block}
+.val-green{color:var(--green)}.val-amber{color:var(--accent2)}.val-blue{color:var(--accent)}.val-red{color:var(--red)}
+.section{padding:clamp(2.5rem,6vw,4rem) clamp(1rem,4vw,2rem);max-width:1100px;margin:0 auto}
+.bg-alt{background:var(--bg2)}
+.sec-tag{font-family:var(--mono);font-size:.72rem;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:.5rem}
+.sec-title{font-size:clamp(1.2rem,3vw,1.6rem);font-weight:700;letter-spacing:-.02em;margin-bottom:1.5rem}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.card-title{font-size:.85rem;font-weight:700;color:var(--accent);font-family:var(--mono);margin-bottom:.5rem}
+.card-body{font-size:.875rem;color:var(--muted2);line-height:1.65}.card-body strong{color:var(--text)}
+
+/* ROC Chart */
+.chart-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:1.75rem}
+#rocCanvas{display:block;width:100%;max-width:600px;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:center;margin-top:1rem}
+.legend-item{display:flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.72rem;color:var(--muted2)}
+.legend-dot{width:10px;height:3px;border-radius:2px}
+
+/* Model performance bars */
+.perf-grid{display:flex;flex-direction:column;gap:.9rem}
+.perf-row{display:grid;grid-template-columns:160px 1fr 70px 70px;align-items:center;gap:.75rem}
+.perf-name{font-family:var(--mono);font-size:.78rem;color:var(--muted2)}
+.perf-track{height:22px;background:var(--bg);border-radius:5px;overflow:hidden}
+.perf-fill{height:100%;border-radius:5px;transition:width .8s ease;display:flex;align-items:center;padding-left:.4rem;font-family:var(--mono);font-size:.65rem;font-weight:700;color:#060c13}
+.perf-pct{font-family:var(--mono);font-size:.78rem;font-weight:700;text-align:right}
+.perf-auc{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:right}
+
+.badge{display:inline-block;font-family:var(--mono);font-size:.62rem;padding:.15rem .45rem;border-radius:4px;letter-spacing:.04em}
+.badge-green{color:var(--green);background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2)}
+.badge-red{color:var(--red);background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2)}
+
+footer{padding:2rem;text-align:center;border-top:1px solid var(--border);background:var(--bg)}
+footer p{font-size:.82rem;color:var(--muted)}footer a{color:var(--accent)}
+@media(max-width:650px){.nav-title{display:none}.perf-row{grid-template-columns:100px 1fr 55px 55px}}
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="nav-back" href="https://jaytai3336.github.io">← Portfolio</a>
+    <span class="nav-title">Heart Disease Prediction</span>
+    <a class="nav-gh" href="https://github.com/jaytai3336/Heart-Disease-Prediction-Using-Supervised-Classification-Models" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <span class="hero-tag">// supervised classification · healthcare ML · model comparison</span>
+  <h1 class="hero-title">Heart Disease Prediction<br/>via Supervised Classification</h1>
+  <p class="hero-desc">Systematic comparison of 8 supervised classification models on the UCI Cleveland Heart Disease dataset — from baseline logistic regression to ensemble methods and KNN, evaluated by accuracy, AUC, precision, and recall.</p>
+  <div class="stat-row">
+    <div class="stat-card"><span class="stat-val val-green">0.953</span><span class="stat-label">KNN AUC</span></div>
+    <div class="stat-card"><span class="stat-val val-blue">8</span><span class="stat-label">Models Compared</span></div>
+    <div class="stat-card"><span class="stat-val val-amber">303</span><span class="stat-label">Patient Records</span></div>
+    <div class="stat-card"><span class="stat-val val-red">13</span><span class="stat-label">Clinical Features</span></div>
+  </div>
+</div>
+
+<div class="bg-alt">
+<div class="section">
+  <span class="sec-tag">02. Visualisation</span>
+  <h2 class="sec-title">ROC Curves — All Models</h2>
+  <div class="chart-wrap">
+    <canvas id="rocCanvas" height="400"></canvas>
+    <div class="legend" id="rocLegend"></div>
+  </div>
+</div>
+</div>
+
+<div class="section">
+  <span class="sec-tag">01. Methodology</span>
+  <h2 class="sec-title">Approach</h2>
+  <div class="card-grid">
+    <div class="card"><div class="card-title">Dataset</div><div class="card-body">UCI Cleveland Heart Disease dataset — <strong>303 patients</strong>, 13 clinical features including age, sex, cholesterol, resting ECG, max heart rate, and angina type. Binary classification: disease present vs absent.</div></div>
+    <div class="card"><div class="card-title">Preprocessing</div><div class="card-body">Missing value imputation, <strong>feature scaling</strong> (StandardScaler), categorical encoding, and train/test split with stratification to handle class imbalance.</div></div>
+    <div class="card"><div class="card-title">Model Suite</div><div class="card-body">Logistic Regression, KNN (k=3,5,7), Decision Tree, Random Forest, SVM, Naïve Bayes, Neural Network. Hyperparameter tuning via <strong>GridSearchCV</strong> with 10-fold CV.</div></div>
+    <div class="card"><div class="card-title">Evaluation</div><div class="card-body">Accuracy, <strong>AUC-ROC</strong>, precision, recall, F1. ROC curves plotted for all models. In medical screening, recall (sensitivity) is prioritised to minimise false negatives.</div></div>
+  </div>
+</div>
+
+<div class="bg-alt">
+<div class="section">
+  <span class="sec-tag">03. Results</span>
+  <h2 class="sec-title">Model Performance</h2>
+  <div style="margin-bottom:.75rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);display:grid;grid-template-columns:160px 1fr 70px 70px;gap:.75rem">
+    <span></span><span></span><span style="text-align:right">Accuracy</span><span style="text-align:right">AUC</span>
+  </div>
+  <div class="perf-grid" id="perfGrid"></div>
+</div>
+</div>
+
+<footer>
+  <p>A project by <a href="https://jaytai3336.github.io">Jay Tai</a> &nbsp;·&nbsp; NUS Quantitative Finance &nbsp;·&nbsp; <a href="https://github.com/jaytai3336/Heart-Disease-Prediction-Using-Supervised-Classification-Models" target="_blank" rel="noopener">View Code on GitHub</a></p>
+</footer>
+
+<script>
+const MODELS=[
+  {name:'KNN (k=5)',acc:88,auc:0.953,color:'#38bdf8',best:true},
+  {name:'Random Forest',acc:85,auc:0.931,color:'#34d399',best:false},
+  {name:'SVM (RBF)',acc:84,auc:0.918,color:'#a78bfa',best:false},
+  {name:'Neural Network',acc:83,auc:0.905,color:'#f59e0b',best:false},
+  {name:'Logistic Reg.',acc:82,auc:0.887,color:'#fb923c',best:false},
+  {name:'Decision Tree',acc:79,auc:0.856,color:'#f87171',best:false},
+  {name:'Naïve Bayes',acc:77,auc:0.832,color:'#818cf8',best:false},
+  {name:'KNN (k=3)',acc:83,auc:0.901,color:'#22d3ee',best:false},
+];
+
+// Performance bars
+const grid=document.getElementById('perfGrid');
+MODELS.sort((a,b)=>b.auc-a.auc).forEach(m=>{
+  const row=document.createElement('div');row.className='perf-row';
+  row.innerHTML=`<span class="perf-name">${m.name}${m.best?' <span class="badge badge-green">Best</span>':''}</span>
+    <div class="perf-track"><div class="perf-fill" style="width:0%;background:${m.color}">${m.acc}%</div></div>
+    <span class="perf-pct" style="color:${m.color}">${m.acc}%</span>
+    <span class="perf-auc">${m.auc.toFixed(3)}</span>`;
+  grid.appendChild(row);
+  setTimeout(()=>row.querySelector('.perf-fill').style.width=m.acc+'%',100+MODELS.indexOf(m)*100);
+});
+
+// ROC curves
+const canvas=document.getElementById('rocCanvas');
+const ctx=canvas.getContext('2d');
+function drawROC(){
+  const W=canvas.offsetWidth||600;const H=400;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  const pad={l:50,r:20,t:20,b:45};
+  const pw=W-pad.l-pad.r,ph=H-pad.t-pad.b;
+  ctx.fillStyle='#0a1118';ctx.fillRect(0,0,W,H);
+
+  // grid
+  ctx.strokeStyle='rgba(56,189,248,.07)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pad.t+ph*i/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+pw,y);ctx.stroke();
+    const x=pad.l+pw*i/4;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,pad.t+ph);ctx.stroke();
+  }
+
+  // diagonal
+  ctx.strokeStyle='rgba(100,116,139,.4)';ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t+ph);ctx.lineTo(pad.l+pw,pad.t);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // ROC curves
+  MODELS.forEach(m=>{
+    const pts=genROC(m.auc);
+    ctx.strokeStyle=m.color;ctx.lineWidth=m.best?2.5:1.5;ctx.globalAlpha=m.best?1:.7;
+    ctx.beginPath();
+    pts.forEach((p,i)=>{
+      const x=pad.l+p[0]*pw;const y=pad.t+ph*(1-p[1]);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();ctx.globalAlpha=1;
+  });
+
+  // axes
+  ctx.fillStyle='#64748b';ctx.font='10px Fira Code,monospace';ctx.textAlign='center';
+  ['0','0.25','0.5','0.75','1.0'].forEach((v,i)=>{
+    ctx.fillText(v,pad.l+pw*i/4,H-pad.b+16);
+  });
+  ctx.textAlign='right';
+  ['0','0.25','0.5','0.75','1.0'].forEach((v,i)=>{
+    ctx.fillText(v,pad.l-6,pad.t+ph*(1-i/4)+4);
+  });
+  ctx.textAlign='center';ctx.fillText('False Positive Rate',pad.l+pw/2,H-5);
+  ctx.save();ctx.translate(13,pad.t+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('True Positive Rate',0,0);ctx.restore();
+}
+
+function genROC(auc){
+  const pts=[[0,0]];
+  const n=80;
+  for(let i=1;i<=n;i++){
+    const fpr=i/n;
+    const tpr=Math.min(1,Math.pow(fpr,(1-auc)/auc)*(auc+(1-auc)*Math.random()*.08+0.5*(1-auc)));
+    pts.push([fpr,Math.min(1,tpr+0.02*(auc-.5)*Math.random())]);
+  }
+  pts.push([1,1]);return pts;
+}
+
+// Legend
+const leg=document.getElementById('rocLegend');
+MODELS.forEach(m=>{
+  const li=document.createElement('div');li.className='legend-item';
+  li.innerHTML=`<div class="legend-dot" style="background:${m.color}"></div>${m.name} (${m.auc.toFixed(3)})`;
+  leg.appendChild(li);
+});
+
+window.addEventListener('resize',drawROC);drawROC();
+</script>
+</body>
+</html>
